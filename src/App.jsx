@@ -12,13 +12,27 @@ const navItems = [
   ['Support', '/#faq'],
 ];
 
+function BrandLogo({ href = '/#hero' }) {
+  return (
+    <a href={href} className="nav-brand" aria-label="Franklin EV home">
+      <svg className="brand-logo-svg" viewBox="0 0 420 96" role="img" aria-label="Franklin EV">
+        <g className="brand-mark" transform="translate(5 9)">
+          <path className="brand-mark-outline" d="M8 10C13 2 20 0 31 0h74c11 0 18 2 23 10 4 7 3 15-2 24L82 107c-4 7-9 10-15 10s-11-3-15-10L8 34C3 25 4 17 8 10Z" transform="scale(.66)" />
+          <path className="brand-mark-inner" d="M22 21h92L103 39H35L43 54h49c8 0 11 12 3 16H52l8 16h20c8 0 11 11 5 16H62L22 21Z" transform="scale(.66)" />
+        </g>
+        <text className="brand-word" x="105" y="59">FRANKLIN EV</text>
+      </svg>
+    </a>
+  );
+}
+
 function Header() {
   const [open, setOpen] = useState(false);
 
   return (
     <>
       <nav className="nav">
-        <a href="/#hero" className="nav-brand">FRANKLIN<span className="accent">EV</span></a>
+        <BrandLogo />
         <div className="nav-right">
           <ul className="nav-menu nav-menu-right">
             {navItems.map(([label, href]) => (
@@ -160,23 +174,42 @@ function Hero() {
   );
 }
 
-function useVisibleVideo(videoRef, { autoPlay = true } = {}) {
+function useAutoPlayingVideo(videoRef) {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return undefined;
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && autoPlay) {
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
-      } else {
-        video.pause();
-      }
-    }, { threshold: 0.18 });
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
 
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, [autoPlay, videoRef]);
+    const playVideo = () => {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    };
+    const resumeWhenVisible = () => {
+      if (!document.hidden) playVideo();
+    };
+
+    playVideo();
+    const watchdog = window.setInterval(() => {
+      if (!document.hidden && video.paused) playVideo();
+    }, 1400);
+
+    video.addEventListener('canplay', playVideo);
+    video.addEventListener('ended', playVideo);
+    document.addEventListener('visibilitychange', resumeWhenVisible);
+
+    return () => {
+      window.clearInterval(watchdog);
+      video.removeEventListener('canplay', playVideo);
+      video.removeEventListener('ended', playVideo);
+      document.removeEventListener('visibilitychange', resumeWhenVisible);
+    };
+  }, [videoRef]);
 }
 
 function Proof() {
@@ -213,8 +246,8 @@ function Proof() {
 function BatteryMotor() {
   const batteryVideoRef = useRef(null);
   const motorVideoRef = useRef(null);
-  useVisibleVideo(batteryVideoRef);
-  useVisibleVideo(motorVideoRef);
+  useAutoPlayingVideo(batteryVideoRef);
+  useAutoPlayingVideo(motorVideoRef);
 
   return (
     <>
@@ -233,7 +266,7 @@ function BatteryMotor() {
             </div>
           </div>
           <div className="battery-stage">
-            <video ref={batteryVideoRef} className="battery-video" muted playsInline loop preload="metadata" poster="/assets/detail-battery.jpg">
+            <video ref={batteryVideoRef} className="battery-video" autoPlay muted loop playsInline preload="auto" poster="/assets/detail-battery.jpg">
               <source src="/frames/battery-charge.mp4" type="video/mp4" />
             </video>
             <img className="battery-image" src="/assets/detail-battery.jpg" alt="Franklin EV lithium-ion battery" loading="lazy" />
@@ -248,7 +281,7 @@ function BatteryMotor() {
             <h2 className="section-title">A BLDC hub motor, <em>uncompromised</em>.</h2>
           </div>
           <div className="motor-stage">
-            <video ref={motorVideoRef} className="motor-video" muted playsInline loop preload="metadata" poster="/assets/detail-brakes.jpg">
+            <video ref={motorVideoRef} className="motor-video" autoPlay muted loop playsInline preload="auto" poster="/assets/detail-brakes.jpg">
               <source src="/frames/motor-explode-scrub.mp4" type="video/mp4" />
             </video>
           </div>
@@ -368,39 +401,66 @@ function SpecsIntelligence() {
 }
 
 function ModelsBlogCta() {
+  const modelColors = [
+    {
+      id: 'red',
+      name: 'Red',
+      swatch: '#d32122',
+      image: '/assets/model-colors/bike_1_red_transparent.png',
+    },
+    {
+      id: 'light-blue',
+      name: 'Light Blue',
+      swatch: '#9fc8df',
+      image: '/assets/model-colors/bike_2_light_blue_transparent.png',
+    },
+    {
+      id: 'silver',
+      name: 'Silver',
+      swatch: '#b9c1c8',
+      image: '/assets/model-colors/bike_4_silver_transparent.png',
+    },
+    {
+      id: 'black',
+      name: 'Black',
+      swatch: '#161616',
+      image: '/assets/model-colors/bike_5_black_transparent.png',
+    },
+    {
+      id: 'blue',
+      name: 'Blue',
+      swatch: '#1457a8',
+      image: '/assets/model-colors/bike_6_blue_transparent.png',
+    },
+  ];
+  const [activeModelId, setActiveModelId] = useState('rapid');
+  const [activeColorId, setActiveColorId] = useState('red');
+  const activeColor = modelColors.find((color) => color.id === activeColorId) || modelColors[0];
   const models = [
     {
       id: 'power',
       name: 'Power+',
-      tone: '#37d67a',
-      image: '/assets/vehicle-power.png',
-      badge: 'Forest graphite',
-      desc: 'Urban dominance, long range, and the most premium Franklin road presence.',
-      price: 'Rs. 1,29,999',
-      specs: ['100 km range', '60 km/h top speed', '3.5 hr charge'],
+      tone: activeColor.swatch,
+      accent: '#ff7a18',
+      image: activeColor.image,
+      badge: `Hyderabad's most affordable electric scooter. ${activeColor.name}.`,
+      desc: "Power+ brings the flyer promise to the product page: Hyderabad's most affordable electric scooter, with lithium-ion and graphene battery options.",
+      price: 'Most affordable EV',
+      specs: ['5 color choices', 'Lithium-ion battery', 'Graphene battery'],
     },
     {
-      id: 'rose',
-      name: 'NIX-DLX',
-      tone: '#b9d87a',
-      image: '/assets/vehicle-rose.png',
-      badge: 'Meadow pearl',
-      desc: 'Elegant, refined, and built for riders who want their scooter to feel different.',
-      price: 'Rs. 1,14,999',
-      specs: ['100 km range', 'IoT connected', 'Cruise control'],
-    },
-    {
-      id: 'koro',
-      name: 'KORO',
-      tone: '#eaf5d8',
-      image: '/assets/vehicle-koro.png',
-      badge: 'Clean white',
-      desc: 'Bold, nimble, and engineered for daily city movement without fuss.',
-      price: 'Rs. 89,999',
-      specs: ['BLDC hub motor', 'Anti-theft GPS', 'CBS braking'],
+      id: 'rapid',
+      name: 'Rapid',
+      tone: activeColor.swatch,
+      accent: '#ffcf21',
+      image: activeColor.image,
+      badge: `Smart ride. Zero fuel. ${activeColor.name}.`,
+      desc: 'Smart ride. Zero fuel. Maximum savings. All electric. Rapid is built for riders ready to switch today.',
+      price: 'Maximum savings',
+      specs: ['5 color choices', 'Zero fuel', 'Switch today'],
     },
   ];
-  const [activeModel, setActiveModel] = useState(models[0]);
+  const activeModel = models.find((model) => model.id === activeModelId) || models[0];
 
   return (
     <>
@@ -415,10 +475,15 @@ function ModelsBlogCta() {
         <div className="models-sticky model-showcase">
           <div className="models-stage model-showcase-stage">
             <div className="model-glow" />
+            <div className="rapid-motion active" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
             {models.map((model, index) => (
               <div
-                className={`model model-showcase-bike ${activeModel.id === model.id ? 'active' : ''}`}
-                style={{ '--model-index': index }}
+                className={`model model-showcase-bike model-${model.id} ${activeModel.id === model.id ? 'active' : ''}`}
+                style={{ '--model-index': index, '--bike-tone': model.tone }}
                 key={model.id}
               >
                 <img src={model.image} alt={`Franklin EV ${model.name}`} loading="lazy" />
@@ -429,13 +494,13 @@ function ModelsBlogCta() {
             </div>
           </div>
           <div className="models-info model-showcase-info">
-            <div className="eyebrow">Choose your ride</div>
+            <div className="eyebrow">Power+ / Rapid</div>
             <div className="model-names">
               <div className="model-name active" key={activeModel.id}>
                 <div className="model-badge">{activeModel.badge}</div>
                 <h2>{activeModel.name.includes('+') ? <>Power<span className="accent">+</span></> : activeModel.name}</h2>
                 <p>{activeModel.desc}</p>
-                <div className="model-price">From <strong>{activeModel.price}</strong></div>
+                <div className="model-price">Positioned for <strong>{activeModel.price}</strong></div>
               </div>
             </div>
             <div className="model-spec-pills">
@@ -447,7 +512,7 @@ function ModelsBlogCta() {
                   type="button"
                   className={`model-color ${activeModel.id === model.id ? 'active' : ''}`}
                   style={{ '--swatch': model.tone }}
-                  onClick={() => setActiveModel(model)}
+                  onClick={() => setActiveModelId(model.id)}
                   aria-label={`Show ${model.name}`}
                   key={model.id}
                 >
@@ -455,6 +520,28 @@ function ModelsBlogCta() {
                   <strong>{model.name}</strong>
                 </button>
               ))}
+            </div>
+            <div className="rapid-color-panel">
+              <div className="rapid-color-head">
+                <span>{activeModel.name} colors</span>
+                <strong>{activeColor.name}</strong>
+              </div>
+              <div className="rapid-color-grid" aria-label={`Choose ${activeModel.name} color`}>
+                {modelColors.map((color) => (
+                  <button
+                    type="button"
+                    className={`rapid-color-card ${activeColor.id === color.id ? 'active' : ''}`}
+                    style={{ '--rapid-swatch': color.swatch }}
+                    onClick={() => setActiveColorId(color.id)}
+                    aria-label={`Show ${activeModel.name} in ${color.name}`}
+                    key={color.id}
+                  >
+                    <img src={color.image} alt="" loading="lazy" />
+                    <span />
+                    <strong>{color.name}</strong>
+                  </button>
+                ))}
+              </div>
             </div>
             <a href="#test-ride" className="btn-primary">Test Ride This Model <span>→</span></a>
           </div>
@@ -489,14 +576,14 @@ function TestRideFaqFooter() {
             <div className="field"><label htmlFor="tr-name">Full name</label><input name="name" id="tr-name" type="text" required placeholder="Your name" /></div>
             <div className="field"><label htmlFor="tr-phone">Phone number</label><input name="phone" id="tr-phone" type="tel" required placeholder="+91 XXXXX XXXXX" /></div>
             <div className="field"><label htmlFor="tr-city">City</label><select id="tr-city" required><option value="">Select city</option><option>Hyderabad</option><option>Warangal</option><option>Other</option></select></div>
-            <div className="field"><label htmlFor="tr-model">Preferred model</label><select id="tr-model" required><option value="">Select model</option><option>Power+</option><option>NIX-DLX</option><option>KORO</option></select></div>
+            <div className="field"><label htmlFor="tr-model">Preferred model</label><select id="tr-model" required><option value="">Select model</option><option>Power+</option><option>Rapid</option></select></div>
             <button type="submit" className="btn-primary btn-full">Book Test Ride <span>→</span></button>
             <div className="form-status success">{sent}</div>
           </form>
         </div>
       </section>
       <section className="faq-section" id="faq" data-section="faq"><div className="section-inner faq-inner"><div className="eyebrow">Questions & answers</div><h2 className="section-title">You asked. <em>We answered</em>.</h2><div className="faq-list">{['How long does the battery take to charge?', 'What is the real-world range?', 'Do you offer financing?'].map((q) => <details className="faq-item" key={q}><summary>{q}<span className="faq-chev" /></summary><div className="faq-body">Your nearest Franklin EV dealer can confirm the latest model-specific answer and offers.</div></details>)}</div></div></section>
-      <footer className="footer"><div className="footer-top"><div className="footer-brand"><a href="#hero" className="nav-brand">FRANKLIN<span className="accent">EV</span></a><p>Engineered from the inside out.<br />Hyderabad, India.</p></div><div className="footer-cols"><div><h4>Products</h4><ul><li><a href="#models">Power+</a></li><li><a href="#models">NIX-DLX</a></li><li><a href="#models">KORO</a></li></ul></div><div><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="/blog.html">Blog</a></li></ul></div><div><h4>Support</h4><ul><li><a href="#dealers">Find a dealer</a></li><li><a href="#faq">FAQ</a></li></ul></div></div></div><div className="footer-bottom"><div>2026 Franklin EV Private Limited.</div></div></footer>
+      <footer className="footer"><div className="footer-top"><div className="footer-brand"><BrandLogo href="#hero" /><p>Engineered from the inside out.<br />Hyderabad, India.</p></div><div className="footer-cols"><div><h4>Products</h4><ul><li><a href="#models">Power+</a></li><li><a href="#models">Rapid</a></li></ul></div><div><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="/blog.html">Blog</a></li></ul></div><div><h4>Support</h4><ul><li><a href="#dealers">Find a dealer</a></li><li><a href="#faq">FAQ</a></li></ul></div></div></div><div className="footer-bottom"><div>2026 Franklin EV Private Limited.</div></div></footer>
     </>
   );
 }
@@ -518,7 +605,54 @@ function HomePage() {
   );
 }
 
+function useRevealOnScroll(selector = '.reveal-on-scroll') {
+  useEffect(() => {
+    const items = Array.from(document.querySelectorAll(selector));
+    if (!items.length) return undefined;
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.12 });
+
+    items.forEach((item, index) => {
+      item.style.setProperty('--reveal-delay', `${Math.min(index * 70, 420)}ms`);
+      observer.observe(item);
+    });
+
+    return () => observer.disconnect();
+  }, [selector]);
+}
+
 function BlogPage() {
+  useRevealOnScroll();
+
+  const stats = [
+    ['100 km', 'Range'],
+    ['Rs. 24.50', 'Full charge cost'],
+    ['3 yr', 'Warranty'],
+    ['#1', 'Cruise control focus'],
+  ];
+  const reasons = [
+    ['Lower running cost', 'A full charge costs a fraction of daily petrol commuting.'],
+    ['City-ready comfort', 'Smooth throttle response, CBS braking, and useful storage for everyday errands.'],
+    ['Connected ownership', 'Track location, battery health, service reminders, and rides from the Franklin app.'],
+  ];
+  const models = [
+    ['Power+', '/assets/model-colors/bike_2_light_blue_transparent.png', "Hyderabad's most affordable electric scooter"],
+    ['Rapid', '/assets/model-colors/bike_1_red_transparent.png', 'Smart ride, zero fuel, maximum savings'],
+  ];
+  const comparison = [
+    ['Range', '~100 km', '~101 km', '~85 km', '~75 km'],
+    ['Cruise control', 'Included', 'No', 'No', 'No'],
+    ['Warranty', '3 yr', '3 yr', '3 yr', '3 yr'],
+    ['Battery convenience', 'Removable', 'Fixed', 'Fixed', 'Fixed'],
+  ];
+
   return (
     <>
       <GlobalEco3D />
@@ -526,13 +660,75 @@ function BlogPage() {
       <main className="blog-page">
         <header className="blog-hero">
           <div className="blog-hero-media"><img src="/assets/hero-powerplus.jpg" alt="Franklin EV Power Plus" /></div>
-          <div className="blog-hero-content"><div className="eyebrow">EV Guide 2026 · Hyderabad & Telangana</div><h1>India's <em>smartest</em> electric scooter just got even better.</h1><p>Range, charging cost, cruise control, warranty, models, and how Franklin EV compares.</p><div className="blog-meta">By Franklin EV Editorial Team · 12 min read</div></div>
+          <div className="blog-hero-orbit" aria-hidden="true"><span /><span /><span /></div>
+          <div className="blog-hero-content reveal-on-scroll">
+            <div className="eyebrow">EV Guide 2026 · Hyderabad & Telangana</div>
+            <h1>India's <em>smartest</em> electric scooter just got even better.</h1>
+            <p>Range, charging cost, cruise control, warranty, models, and how Franklin EV compares for real city riders.</p>
+            <div className="blog-meta">By Franklin EV Editorial Team · 12 min read</div>
+          </div>
         </header>
-        <section className="blog-stat-strip"><div><strong>100 km</strong><span>Range</span></div><div><strong>Rs. 24.50</strong><span>Full charge cost</span></div><div><strong>3 yr</strong><span>Warranty</span></div><div><strong>#1</strong><span>Cruise control focus</span></div></section>
+        <section className="blog-stat-strip">
+          {stats.map(([value, label]) => <div className="reveal-on-scroll" key={label}><strong>{value}</strong><span>{label}</span></div>)}
+        </section>
         <article className="blog-article">
-          <section className="blog-section"><div className="eyebrow">The case for Franklin EV</div><h2>Why 2026 is the year to go electric.</h2><p>Franklin EV focuses on affordability, reliability, and useful smart features for everyday Hyderabad riders.</p><blockquote>Every kilometre should feel quieter, cleaner, and cheaper.</blockquote></section>
-          <section className="blog-section"><div className="eyebrow">Competitive analysis</div><h2>Franklin EV vs the competition.</h2><div className="blog-table-wrap"><table className="blog-table"><tbody><tr><th>Feature</th><th>Franklin EV</th><th>Ola</th><th>Ather</th><th>TVS</th></tr><tr><td>Range</td><td>~100 km</td><td>~101 km</td><td>~85 km</td><td>~75 km</td></tr><tr><td>Cruise control</td><td>Included</td><td>No</td><td>No</td><td>No</td></tr><tr><td>Warranty</td><td>3 yr</td><td>3 yr</td><td>3 yr</td><td>3 yr</td></tr></tbody></table></div></section>
-          <section className="blog-section blog-cta-panel"><div><div className="eyebrow">Experience it yourself</div><h2>Book a free test ride.</h2><p>Compare the ride feel, acceleration, braking, and connected app in person.</p></div><a href="/#test-ride" className="btn-primary">Book Test Ride <span>→</span></a></section>
+          <section className="blog-section blog-split">
+            <div className="reveal-on-scroll">
+              <div className="eyebrow">The case for Franklin EV</div>
+              <h2>Why 2026 is the year to go electric.</h2>
+              <p>Franklin EV focuses on affordability, reliability, and useful smart features for everyday Hyderabad riders.</p>
+              <blockquote>Every kilometre should feel quieter, cleaner, and cheaper.</blockquote>
+            </div>
+            <img className="reveal-on-scroll" src="/assets/detail-hero1.jpg" alt="Franklin EV scooter profile" loading="lazy" />
+          </section>
+
+          <section className="blog-section">
+            <div className="eyebrow reveal-on-scroll">What riders notice first</div>
+            <h2 className="reveal-on-scroll">Designed around daily movement.</h2>
+            <div className="blog-reason-grid">
+              {reasons.map(([title, copy]) => (
+                <div className="reveal-on-scroll" key={title}><strong>{title}</strong><p>{copy}</p></div>
+              ))}
+            </div>
+          </section>
+
+          <section className="blog-section">
+            <div className="eyebrow reveal-on-scroll">Choose your Franklin</div>
+            <h2 className="reveal-on-scroll">Three models, one electric advantage.</h2>
+            <div className="blog-model-grid">
+              {models.map(([name, image, copy]) => (
+                <article className="reveal-on-scroll" key={name}>
+                  <img src={image} alt={`Franklin EV ${name}`} loading="lazy" />
+                  <span>{name}</span>
+                  <p>{copy}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="blog-section">
+            <div className="eyebrow reveal-on-scroll">Competitive analysis</div>
+            <h2 className="reveal-on-scroll">Franklin EV vs the competition.</h2>
+            <div className="blog-table-wrap reveal-on-scroll">
+              <table className="blog-table">
+                <tbody>
+                  <tr><th>Feature</th><th>Franklin EV</th><th>Ola</th><th>Ather</th><th>TVS</th></tr>
+                  {comparison.map((row) => (
+                    <tr key={row[0]}>{row.map((cell) => <td key={cell}>{cell}</td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="blog-section blog-cta-panel reveal-on-scroll">
+            <div>
+              <div className="eyebrow">Experience it yourself</div>
+              <h2>Book a free test ride.</h2>
+              <p>Compare the ride feel, acceleration, braking, and connected app in person.</p>
+            </div>
+            <a href="/#test-ride" className="btn-primary">Book Test Ride <span>→</span></a>
+          </section>
         </article>
       </main>
       <LeadBar />
