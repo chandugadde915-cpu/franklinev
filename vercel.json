@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/blog.html",
+      "destination": "/blog",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!assets/|frames/|vendor/|robots.txt|sitemap.xml|favicon.ico).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
