@@ -7,7 +7,7 @@ const navItems = [
   ['Features', '/#features'],
   ['Specs', '/#specs'],
   ['Gallery', '/#gallery'],
-  ['Blog', '/blog.html'],
+  ['Blog', '/blog'],
   ['About', '/#about'],
   ['Support', '/#faq'],
 ];
@@ -467,7 +467,7 @@ function ModelsBlogCta() {
       <section className="blog-preview-section" id="blog-preview" data-section="blog-preview">
         <div className="section-inner blog-preview-inner">
           <div><div className="eyebrow">Franklin Journal</div><h2 className="section-title">The EV guide for <em>Hyderabad riders</em>.</h2><p className="about-body">A practical deep-dive on range, charging cost, cruise control, warranty, and how Franklin compares.</p></div>
-          <article className="blog-feature-card"><div className="blog-feature-meta">EV Guide 2026 · 12 min read</div><h3>Why Franklin EV is the Best Electric Scooter in Hyderabad 2026</h3><p>Compare Franklin EV with Ola, Ather, TVS iQube, and Bajaj Chetak.</p><a href="/blog.html" className="btn-primary">Read Blog <span>→</span></a></article>
+          <article className="blog-feature-card"><div className="blog-feature-meta">EV Guide 2026 · 12 min read</div><h3>Why Franklin EV is the Best Electric Scooter in Hyderabad 2026</h3><p>Compare Franklin EV with Ola, Ather, TVS iQube, and Bajaj Chetak.</p><a href="/blog" className="btn-primary">Read Blog <span>→</span></a></article>
         </div>
       </section>
 
@@ -583,7 +583,7 @@ function TestRideFaqFooter() {
         </div>
       </section>
       <section className="faq-section" id="faq" data-section="faq"><div className="section-inner faq-inner"><div className="eyebrow">Questions & answers</div><h2 className="section-title">You asked. <em>We answered</em>.</h2><div className="faq-list">{['How long does the battery take to charge?', 'What is the real-world range?', 'Do you offer financing?'].map((q) => <details className="faq-item" key={q}><summary>{q}<span className="faq-chev" /></summary><div className="faq-body">Your nearest Franklin EV dealer can confirm the latest model-specific answer and offers.</div></details>)}</div></div></section>
-      <footer className="footer"><div className="footer-top"><div className="footer-brand"><BrandLogo href="#hero" /><p>Engineered from the inside out.<br />Hyderabad, India.</p></div><div className="footer-cols"><div><h4>Products</h4><ul><li><a href="#models">Power+</a></li><li><a href="#models">Rapid</a></li></ul></div><div><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="/blog.html">Blog</a></li></ul></div><div><h4>Support</h4><ul><li><a href="#dealers">Find a dealer</a></li><li><a href="#faq">FAQ</a></li></ul></div></div></div><div className="footer-bottom"><div>2026 Franklin EV Private Limited.</div></div></footer>
+      <footer className="footer"><div className="footer-top"><div className="footer-brand"><BrandLogo href="#hero" /><p>Engineered from the inside out.<br />Hyderabad, India.</p></div><div className="footer-cols"><div><h4>Products</h4><ul><li><a href="#models">Power+</a></li><li><a href="#models">Rapid</a></li></ul></div><div><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="/blog">Blog</a></li></ul></div><div><h4>Support</h4><ul><li><a href="#dealers">Find a dealer</a></li><li><a href="#faq">FAQ</a></li></ul></div></div></div><div className="footer-bottom"><div>2026 Franklin EV Private Limited.</div></div></footer>
     </>
   );
 }
@@ -714,7 +714,7 @@ function BlogPage() {
                 <tbody>
                   <tr><th>Feature</th><th>Franklin EV</th><th>Ola</th><th>Ather</th><th>TVS</th></tr>
                   {comparison.map((row) => (
-                    <tr key={row[0]}>{row.map((cell) => <td key={cell}>{cell}</td>)}</tr>
+                    <tr key={row[0]}>{row.map((cell, index) => <td key={`${row[0]}-${index}`}>{cell}</td>)}</tr>
                   ))}
                 </tbody>
               </table>
@@ -747,6 +747,6 @@ function LeadBar() {
 }
 
 export default function App() {
-  const isBlog = useMemo(() => window.location.pathname.toLowerCase().includes('blog'), []);
+  const isBlog = useMemo(() => window.location.pathname.toLowerCase().replace(/\/$/, '') === '/blog', []);
   return isBlog ? <BlogPage /> : <HomePage />;
 }
